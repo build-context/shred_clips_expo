@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
+import { TabsStackBackLabelProvider, useTabsStackBackLabel } from '@/lib/tabsStackBackLabelContext';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -14,11 +15,9 @@ export {
 } from 'expo-router';
 
 export const unstable_settings = {
-  // Ensure that reloading on `/modal` keeps a back button present.
   initialRouteName: '(tabs)',
 };
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -27,7 +26,6 @@ export default function RootLayout() {
     ...FontAwesome.font,
   });
 
-  // Expo Router uses Error Boundaries to catch errors in the navigation tree.
   useEffect(() => {
     if (error) throw error;
   }, [error]);
@@ -50,10 +48,69 @@ function RootLayoutNav() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
-      </Stack>
+      <TabsStackBackLabelProvider>
+        <RootStack />
+      </TabsStackBackLabelProvider>
     </ThemeProvider>
+  );
+}
+
+function RootStack() {
+  const { stackBackLabel } = useTabsStackBackLabel();
+
+  return (
+    <Stack>
+      <Stack.Screen
+        name="(tabs)"
+        options={{
+          headerShown: false,
+          /** iOS back label on screens pushed above tabs (e.g. Clips). */
+          title: stackBackLabel,
+          headerBackTitle: stackBackLabel,
+        }}
+      />
+      <Stack.Screen
+        name="user/[userId]"
+        options={{
+          /** Hoisted to root stack with clips — `index.tsx` maps to this screen name. */
+          headerShown: true,
+          title: 'Profile',
+        }}
+      />
+      <Stack.Screen
+        name="user/[userId]/feed"
+        options={{
+          headerShown: true,
+          title: 'Clips',
+        }}
+      />
+      <Stack.Screen
+        name="clips"
+        options={{
+          title: 'Clips',
+          /** Back label when Clip edit is shown. */
+          headerBackTitle: 'Clips',
+        }}
+      />
+      <Stack.Screen
+        name="clip-edit"
+        options={{
+          title: 'Edit clip',
+          gestureEnabled: false,
+        }}
+      />
+      <Stack.Screen
+        name="login"
+        options={{
+          presentation: 'formSheet',
+          headerShown: false,
+          sheetGrabberVisible: true,
+          sheetAllowedDetents: [1.0],
+          sheetInitialDetentIndex: 'last',
+          sheetCornerRadius: 24,
+          contentStyle: { flex: 1, backgroundColor: '#000' },
+        }}
+      />
+    </Stack>
   );
 }

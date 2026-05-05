@@ -1,59 +1,80 @@
-import React from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { Link, Tabs } from 'expo-router';
-import { Pressable } from 'react-native';
+import { NativeTabs, Icon, Label, VectorIcon } from 'expo-router/unstable-native-tabs';
+import { DynamicColorIOS, Platform } from 'react-native';
 
-import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
-import { useClientOnlyValue } from '@/components/useClientOnlyValue';
-
-// You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
-function TabBarIcon(props: {
-  name: React.ComponentProps<typeof FontAwesome>['name'];
-  color: string;
-}) {
-  return <FontAwesome size={28} style={{ marginBottom: -3 }} {...props} />;
-}
+import Colors from '@/constants/Colors';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const scheme = colorScheme ?? 'light';
+
+  const tint =
+    Platform.OS === 'ios'
+      ? DynamicColorIOS({
+          light: Colors.light.tint,
+          dark: Colors.dark.tint,
+        })
+      : Colors[scheme].tint;
+
+  const labelStyle =
+    Platform.OS === 'ios'
+      ? {
+          default: {
+            color: DynamicColorIOS({
+              light: 'rgba(60, 60, 67, 0.6)',
+              dark: 'rgba(235, 235, 245, 0.6)',
+            }),
+          },
+          selected: {
+            color: DynamicColorIOS({
+              light: '#000000',
+              dark: '#ffffff',
+            }),
+          },
+        }
+      : undefined;
+
+  const iconColor =
+    Platform.OS === 'ios'
+      ? {
+          default: DynamicColorIOS({
+            light: 'rgba(60, 60, 67, 0.6)',
+            dark: 'rgba(235, 235, 245, 0.6)',
+          }),
+          selected: tint,
+        }
+      : undefined;
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        // Disable the static render of the header on web
-        // to prevent a hydration error in React Navigation v6.
-        headerShown: useClientOnlyValue(false, true),
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Tab One',
-          tabBarIcon: ({ color }) => <TabBarIcon name="code" color={color} />,
-          headerRight: () => (
-            <Link href="/modal" asChild>
-              <Pressable>
-                {({ pressed }) => (
-                  <FontAwesome
-                    name="info-circle"
-                    size={25}
-                    color={Colors[colorScheme ?? 'light'].text}
-                    style={{ marginRight: 15, opacity: pressed ? 0.5 : 1 }}
-                  />
-                )}
-              </Pressable>
-            </Link>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="two"
-        options={{
-          title: 'Tab Two',
-          tabBarIcon: ({ color }) => <TabBarIcon name="code" color={color} />,
-        }}
-      />
-    </Tabs>
+    <NativeTabs
+      tintColor={tint}
+      labelStyle={labelStyle}
+      iconColor={iconColor}
+      blurEffect={Platform.OS === 'ios' ? 'systemChromeMaterial' : undefined}
+      minimizeBehavior={Platform.OS === 'ios' ? 'never' : undefined}
+      backgroundColor={Platform.OS === 'ios' ? null : undefined}>
+      <NativeTabs.Trigger name="feed">
+        <Label>Clips</Label>
+        <Icon
+          sf={{ default: 'rectangle.stack', selected: 'rectangle.stack.fill' }}
+          androidSrc={<VectorIcon family={FontAwesome} name="list-alt" />}
+        />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="camera">
+        <Label>Camera</Label>
+        <Icon
+          sf={{ default: 'camera', selected: 'camera.fill' }}
+          androidSrc={<VectorIcon family={FontAwesome} name="camera" />}
+        />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings">
+        <Label>Settings</Label>
+        <Icon
+          sf={{ default: 'gearshape', selected: 'gearshape.fill' }}
+          androidSrc={<VectorIcon family={FontAwesome} name="cog" />}
+        />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }
